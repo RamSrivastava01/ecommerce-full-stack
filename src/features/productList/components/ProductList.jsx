@@ -1,5 +1,5 @@
 import { ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/20/solid'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
    Dialog,
    DialogBackdrop,
@@ -13,15 +13,17 @@ import {
    MenuItems,
 } from '@headlessui/react'
 import { XMarkIcon } from '@heroicons/react/24/outline'
-import { ChevronDownIcon, FunnelIcon, MinusIcon, PlusIcon, Squares2X2Icon } from '@heroicons/react/20/solid'
+import { ChevronDownIcon, FunnelIcon, MinusIcon, PlusIcon, Squares2X2Icon, StarIcon } from '@heroicons/react/20/solid'
 import { Link } from 'react-router-dom'
+import { useDispatch, useSelector } from 'react-redux'
+import { fetchAllProductsAsync, fetchProductByFilterAsync, selectAllProducts } from '../productSlice'
 
 const sortOptions = [
-   { name: 'Most Popular', href: '#', current: true },
-   { name: 'Best Rating', href: '#', current: false },
-   { name: 'Newest', href: '#', current: false },
-   { name: 'Price: Low to High', href: '#', current: false },
-   { name: 'Price: High to Low', href: '#', current: false },
+
+   { name: 'Best Rating', sort: 'rating', order: 'desc', current: false },
+
+   { name: 'Price: Low to High', sort: 'price', order: 'asc', current: false },
+   { name: 'Price: High to Low', sort: 'price', order: 'desc', current: false },
 ]
 const subCategories = [
    { name: 'Totes', href: '#' },
@@ -32,26 +34,81 @@ const subCategories = [
 ]
 const filters = [
    {
-      id: 'color',
-      name: 'Color',
+      id: 'brand',
+      name: 'brand',
       options: [
-         { value: 'white', label: 'White', checked: false },
-         { value: 'beige', label: 'Beige', checked: false },
-         { value: 'blue', label: 'Blue', checked: true },
-         { value: 'brown', label: 'Brown', checked: false },
-         { value: 'green', label: 'Green', checked: false },
-         { value: 'purple', label: 'Purple', checked: false },
-      ],
+         { value: 'Essence', label: 'Essence', checked: false },
+         { value: 'Glamour Beauty', label: 'Glamour Beauty', checked: false },
+         { value: 'Velvet Touch', label: 'Velvet Touch', checked: false },
+         { value: 'Chic Cosmetics', label: 'Chic Cosmetics', checked: false },
+         { value: 'Nail Couture', label: 'Nail Couture', checked: false },
+         { value: 'Calvin Klein', label: 'Calvin Klein', checked: false },
+         { value: 'Chanel', label: 'Chanel', checked: false },
+         { value: 'Dior', label: 'Dior', checked: false },
+         {
+            value: 'Dolce & Gabbana',
+            label: 'Dolce & Gabbana',
+            checked: false
+         },
+         { value: 'Gucci', label: 'Gucci', checked: false },
+         {
+            value: 'Annibale Colombo',
+            label: 'Annibale Colombo',
+            checked: false
+         },
+         { value: 'Furniture Co.', label: 'Furniture Co.', checked: false },
+         { value: 'Knoll', label: 'Knoll', checked: false },
+         { value: 'Bath Trends', label: 'Bath Trends', checked: false },
+         { value: 'Apple', label: 'Apple', checked: false },
+         { value: 'Asus', label: 'Asus', checked: false },
+         { value: 'Huawei', label: 'Huawei', checked: false },
+         { value: 'Lenovo', label: 'Lenovo', checked: false },
+         { value: 'Dell', label: 'Dell', checked: false },
+         { value: 'Fashion Trends', label: 'Fashion Trends', checked: false },
+         { value: 'Gigabyte', label: 'Gigabyte', checked: false },
+         { value: 'Classic Wear', label: 'Classic Wear', checked: false },
+         { value: 'Casual Comfort', label: 'Casual Comfort', checked: false },
+         { value: 'Urban Chic', label: 'Urban Chic', checked: false },
+         { value: 'Nike', label: 'Nike', checked: false },
+         { value: 'Puma', label: 'Puma', checked: false },
+         { value: 'Off White', label: 'Off White', checked: false },
+         {
+            value: 'Fashion Timepieces',
+            label: 'Fashion Timepieces',
+            checked: false
+         },
+         { value: 'Longines', label: 'Longines', checked: false },
+         { value: 'Rolex', label: 'Rolex', checked: false },
+         { value: 'Amazon', label: 'Amazon', checked: false }
+      ]
    },
    {
       id: 'category',
       name: 'Category',
       options: [
-         { value: 'new-arrivals', label: 'New Arrivals', checked: false },
-         { value: 'sale', label: 'Sale', checked: false },
-         { value: 'travel', label: 'Travel', checked: true },
-         { value: 'organization', label: 'Organization', checked: false },
-         { value: 'accessories', label: 'Accessories', checked: false },
+         { value: 'beauty', label: 'beauty', checked: false },
+         { value: 'fragrances', label: 'fragrances', checked: false },
+         { value: 'furniture', label: 'furniture', checked: false },
+         { value: 'groceries', label: 'groceries', checked: false },
+         {
+            value: 'home-decoration',
+            label: 'home-decoration',
+            checked: false
+         },
+         {
+            value: 'kitchen-accessories',
+            label: 'kitchen-accessories',
+            checked: false
+         },
+         { value: 'laptops', label: 'laptops', checked: false },
+         { value: 'mens-shirts', label: 'mens-shirts', checked: false },
+         { value: 'mens-shoes', label: 'mens-shoes', checked: false },
+         { value: 'mens-watches', label: 'mens-watches', checked: false },
+         {
+            value: 'mobile-accessories',
+            label: 'mobile-accessories',
+            checked: false
+         }
       ],
    },
    {
@@ -72,46 +129,30 @@ function classNames(...classes) {
    return classes.filter(Boolean).join(' ')
 }
 
+
 function ProductList() {
    const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
-   const products = [
-      {
-         id: 1,
-         name: 'Basic Tee',
-         href: '#',
-         imageSrc: 'https://tailwindcss.com/plus-assets/img/ecommerce-images/product-page-01-related-product-01.jpg',
-         imageAlt: "Front of men's Basic Tee in black.",
-         price: '$35',
-         color: 'Black',
-      },
-      {
-         id: 2,
-         name: 'Basic Tee',
-         href: '#',
-         imageSrc: 'https://tailwindcss.com/plus-assets/img/ecommerce-images/product-page-01-related-product-02.jpg',
-         imageAlt: "Front of men's Basic Tee in white.",
-         price: '$35',
-         color: 'Aspen White',
-      },
-      {
-         id: 3,
-         name: 'Basic Tee',
-         href: '#',
-         imageSrc: 'https://tailwindcss.com/plus-assets/img/ecommerce-images/product-page-01-related-product-03.jpg',
-         imageAlt: "Front of men's Basic Tee in dark gray.",
-         price: '$35',
-         color: 'Charcoal',
-      },
-      {
-         id: 4,
-         name: 'Artwork Tee',
-         href: '#',
-         imageSrc: 'https://tailwindcss.com/plus-assets/img/ecommerce-images/product-page-01-related-product-04.jpg',
-         imageAlt: "Front of men's Artwork Tee in peach with white and brown dots forming an isometric cube.",
-         price: '$35',
-         color: 'Iso Dots',
-      },
-   ]
+   const products = useSelector(selectAllProducts)
+   const dispatch = useDispatch()
+   const [filter, setFilter] = useState({})
+
+   const handleFilter = (e, section, option) => {
+      const newFilter = { ...filter, [section.id]: option.value }
+      setFilter(newFilter)
+      dispatch(fetchProductByFilterAsync(filter))
+      console.log(section.id, option.value)
+   }
+
+   const handleSort = (e, option) => {
+      const newFilter = { ...filter, _sort: option.sort, _order: option.order }
+      setFilter(newFilter)
+      dispatch(fetchProductByFilterAsync(filter))
+
+   }
+   useEffect(() => {
+      dispatch(fetchAllProductsAsync())
+   }, [dispatch])
+
    return (
       <div className="bg-white">
 
@@ -161,7 +202,7 @@ function ProductList() {
                                  <DisclosurePanel className="pt-6">
                                     <div className="space-y-6">
                                        {section.options.map((option, optionIdx) => (
-                                          <div key={option.value} className="flex gap-3">
+                                          <div key={optionIdx || option.id} className="flex gap-3">
                                              <div className="flex h-5 shrink-0 items-center">
                                                 <div className="group grid size-4 grid-cols-1">
                                                    <input
@@ -231,15 +272,16 @@ function ProductList() {
                               <div className="py-1">
                                  {sortOptions.map((option) => (
                                     <MenuItem key={option.name}>
-                                       <a
+                                       <p
                                           href={option.href}
+                                          onClick={(e) => handleSort(e, option)}
                                           className={classNames(
                                              option.current ? 'font-medium text-gray-900' : 'text-gray-500',
                                              'block px-4 py-2 text-sm data-focus:bg-gray-100 data-focus:outline-hidden',
                                           )}
                                        >
                                           {option.name}
-                                       </a>
+                                       </p>
                                     </MenuItem>
                                  ))}
                               </div>
@@ -286,12 +328,13 @@ function ProductList() {
                                  <DisclosurePanel className="pt-6">
                                     <div className="space-y-4">
                                        {section.options.map((option, optionIdx) => (
-                                          <div key={option.value} className="flex gap-3">
+                                          <div key={optionIdx} className="flex gap-3">
                                              <div className="flex h-5 shrink-0 items-center">
                                                 <div className="group grid size-4 grid-cols-1">
                                                    <input
                                                       defaultValue={option.value}
                                                       defaultChecked={option.checked}
+                                                      onChange={(e) => handleFilter(e, section, option)}
                                                       id={`filter-${section.id}-${optionIdx}`}
                                                       name={`${section.id}[]`}
                                                       type="checkbox"
@@ -337,78 +380,75 @@ function ProductList() {
 
                            <div className="mt-6 grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4 xl:gap-x-8">
                               {products.map((product) => (
-                                 <Link to="/product-details">
-                                    <div key={product.id} className="group relative">
-                                       <img
-                                          alt={product.imageAlt}
-                                          src={product.imageSrc}
-                                          className="aspect-square w-full rounded-md bg-gray-200 object-cover group-hover:opacity-75 lg:aspect-auto lg:h-80"
-                                       />
-                                       <div className="mt-4 flex justify-between">
-                                          <div>
-                                             <h3 className="text-sm text-gray-700">
-                                                <a href={product.href}>
-                                                   <span aria-hidden="true" className="absolute inset-0" />
-                                                   {product.name}
-                                                </a>
-                                             </h3>
-                                             <p className="mt-1 text-sm text-gray-500">{product.color}</p>
-                                          </div>
-                                          <p className="text-sm font-medium text-gray-900">{product.price}</p>
+                                 <Link key={product.id} to="/product-details" className="group relative block">
+                                    <img
+                                       alt={product.title}
+                                       src={product.thumbnail}
+                                       className="aspect-square w-full rounded-md bg-gray-200 object-cover group-hover:opacity-75 lg:aspect-auto lg:h-80"
+                                    />
+                                    <div className="mt-4 flex justify-between">
+                                       <div>
+                                          <h3 className="text-sm text-gray-700 font-medium">{product.title}</h3>
+                                          <StarIcon className="size-5 text-yellow-500 inline align-bottom" />
+                                          <span className="mt-2 p-1">
+                                             <p className="mt-1 inline text-sm text-gray-500">{product.rating}</p>
+                                          </span>
                                        </div>
+                                       <p className="text-sm font-medium text-gray-900">${product.price}</p>
                                     </div>
                                  </Link>
                               ))}
                            </div>
+
                         </div>
                      </div>
                   </section>
                </main>
                <div className="flex items-center text-black justify-between border-t border-white/10 px-4 py-3 sm:px-6">
                   <div className="flex flex-1 justify-between sm:hidden">
-                     <a
+                     <Link
                         href="#"
                         className="relative inline-flex items-center rounded-md border border-white/10 bg-white/5 px-4 py-2 text-sm font-medium text-gray-200 hover:bg-white/10"
                      >
                         Previous
-                     </a>
-                     <a
+                     </Link>
+                     <Link
                         href="#"
                         className="relative ml-3 inline-flex items-center rounded-md border border-white/10 bg-white/5 px-4 py-2 text-sm font-medium text-black hover:bg-white/10"
                      >
                         Next
-                     </a>
+                     </Link>
                   </div>
                   <div className="hidden sm:flex sm:flex-1 sm:items-center sm:justify-between">
                      <div>
                         <p className="text-sm ">
-                           Showing <span className="font-medium">1</span> to <span className="font-medium">10</span> of{' '}
-                           <span className="font-medium">97</span> results
+                           Showing <span className="font-medium">1</span> to <span className="font-medium">10</span> of{products.length}
+                           <span className="font-medium"></span> results
                         </p>
                      </div>
                      <div>
                         <nav aria-label="Pagination" className="isolate inline-flex -space-x-px rounded-md">
-                           <a
+                           <Link
                               href="#"
                               className="relative inline-flex items-center rounded-l-md px-2 py-2 text-gray-400 inset-ring inset-ring-gray-700 hover:bg-white/5 focus:z-20 focus:outline-offset-0"
                            >
                               <span className="sr-only">Previous</span>
                               <ChevronLeftIcon aria-hidden="true" className="size-5" />
-                           </a>
+                           </Link>
                            {/* Current: "z-10 text-white focus-visible:outline-2 focus-visible:outline-offset-2 bg-indigo-500 focus-visible:outline-indigo-500", Default: "inset-ring focus:outline-offset-0 text-gray-200 inset-ring-gray-700 hover:bg-white/5" */}
-                           <a
+                           <Link
                               href="#"
                               aria-current="page"
                               className="relative z-10 inline-flex items-center bg-indigo-500 px-4 py-2 text-sm font-semibold  focus:z-20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
                            >
                               1
-                           </a>
-                           <a
+                           </Link>
+                           <Link
                               href="#"
                               className="relative inline-flex items-center px-4 py-2 text-sm font-semibold  inset-ring inset-ring-gray-700 hover:bg-white/5 focus:z-20 focus:outline-offset-0"
                            >
                               2
-                           </a>
+                           </Link>
 
 
 

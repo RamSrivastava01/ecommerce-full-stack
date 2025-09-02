@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { useSelector, useDispatch } from 'react-redux'
 import { Link } from 'react-router-dom';
+import { selectAllProducts } from '../productList/productSlice';
 
 
 
@@ -33,8 +34,8 @@ const products = [
 ];
 
 function Cart() {
-   // const count = useSelector(selectCount);
-   // const dispatch = useDispatch();
+   const products = useSelector(selectAllProducts);
+   
    const [open, setOpen] = useState(true);
    return (
       <div>
@@ -49,7 +50,7 @@ function Cart() {
                         <li key={product.id} className="flex py-6">
                            <div className="h-24 w-24 flex-shrink-0 overflow-hidden rounded-md border border-gray-200">
                               <img
-                                 src={product.imageSrc}
+                                 src={product.thumbnail}
                                  alt={product.imageAlt}
                                  className="h-full w-full object-cover object-center"
                               />
